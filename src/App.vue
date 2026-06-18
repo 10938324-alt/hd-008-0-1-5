@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">Community Growth</p>
         <h1>社区任务与成就成长系统</h1>
-        <p class="subtle">完成每日任务、连续签到、升级解锁徽章，并查看社区成员成长排名。</p>
+        <p class="subtle">完成每日任务、连续签到、升级解锁徽章，查看社区成员成长排名，以及参与社区活动。</p>
       </div>
       <div class="stat-strip">
         <div>
@@ -20,8 +20,8 @@
           <span>成就徽章</span>
         </div>
         <div>
-          <strong>{{ totals.todayClaimed }}</strong>
-          <span>今日领取</span>
+          <strong>{{ totals.upcomingEvents }}</strong>
+          <span>即将活动</span>
         </div>
       </div>
     </header>
@@ -39,6 +39,12 @@
             @sign-in="signIn"
             @reset="resetAll"
           />
+
+          <CommunityCalendar
+            :state="state"
+            :profiles="state.profiles"
+          />
+
           <TaskBoard :tasks="taskCards" @progress="addTaskProgress" @claim="claimTask" />
           <AchievementGallery
             :unlocked="unlockedAchievements"
@@ -71,9 +77,11 @@ import LeaderboardPanel from './components/LeaderboardPanel.vue';
 import MemberProfile from './components/MemberProfile.vue';
 import ProfileEditor from './components/ProfileEditor.vue';
 import TaskBoard from './components/TaskBoard.vue';
+import CommunityCalendar from './components/CommunityCalendar.vue';
 import { useGrowthSystem } from './composables/useGrowthSystem';
 
 const {
+  state,
   achievements,
   currentProfile,
   activeProfile,

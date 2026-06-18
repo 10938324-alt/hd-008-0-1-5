@@ -2,7 +2,8 @@ import { computed, reactive, watch } from 'vue';
 import { achievements, dailyTasks } from '../data/catalog';
 import { getDateKey, getWeekKey, getYesterdayKey } from '../domain/dateRules';
 import { applyGrowth, getLevelProgress, getRankScore } from '../domain/growthRules';
-import { createDailyTaskState, createInitialState, createProfile, loadState, saveState } from '../services/storageService';
+import { getEventStatus, EVENT_STATUS } from '../domain/eventRules';
+import { createDailyTaskState, createInitialState, createProfile, loadState, saveState, archiveExpiredEvents } from '../services/storageService';
 
 const SIGN_IN_BASE_EXP = 25;
 const SIGN_IN_STREAK_BONUS = 5;
@@ -51,11 +52,19 @@ export function useGrowthSystem() {
   const currentProgress = computed(() => getLevelProgress(currentProfile.value?.exp || 0));
   const activeProgress = computed(() => getLevelProgress(activeProfile.value?.exp || 0));
   const todaySignedIn = computed(() => currentProfile.value?.lastSignInDate === state.dateKey);
+
+  const activeEvents = computed(() => state.events.filter((e) => !e.archived));
+  const upcomingEvents = computed(() =>
+    activeEvents.value.filter((e) => getEventStatus(e) === EVENT_STATUS.UPCOMING),
+  );
+
   const totals = computed(() => ({
     members: state.profiles.length,
     tasks: dailyTasks.length,
     achievements: achievements.length,
     todayClaimed: state.dailyTasks.filter((task) => task.claimed).length,
+    events: activeEvents.value.length,
+    upcomingEvents: upcomingEvents.value.length,
   }));
 
   function updateProfile(payload) {
@@ -168,6 +177,11 @@ function refreshByDate() {
     state.profiles.forEach((profile) => {
       profile.weeklyExp = 0;
     });
+    changed = true;
+  }
+
+  const archivedCount = archiveExpiredEvents(state);
+  if (archivedCount > 0) {
     changed = true;
   }
 
