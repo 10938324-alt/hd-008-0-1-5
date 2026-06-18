@@ -16,6 +16,7 @@ import {
   getParticipationStatus,
   getEventColor,
 } from '../domain/eventRules';
+import { USER_ROLES, isAdmin } from '../domain/growthRules';
 import {
   addEvent,
   updateEvent,
@@ -26,6 +27,7 @@ import {
   addNotification,
   markNotificationRead,
   markAllNotificationsRead,
+  canManageEvents,
 } from '../services/storageService';
 
 let state = null;
@@ -53,6 +55,17 @@ export function useCommunityCalendar(sharedState = null) {
     archiveExpiredEvents(currentState);
   }
 
+  const canManage = computed(() => {
+    if (!currentState) return false;
+    const userId = currentState.currentUserId;
+    return canManageEvents(currentState, userId);
+  });
+
+  const currentUserProfile = computed(() => {
+    if (!currentState) return null;
+    return currentState.profiles.find((p) => p.id === currentState.currentUserId);
+  });
+
   const events = computed(() => {
     if (!currentState) return [];
     return currentState.events;
@@ -79,7 +92,7 @@ export function useCommunityCalendar(sharedState = null) {
 
     const prevMonth = month === 0 ? 11 : month - 1;
     const prevYear = month === 0 ? year - 1 : year;
-    const daysInPrevMonth = getDaysInMonth(prevYear, prevMonth);
+    const daysInPrevMonth = getDaysInMonth(prevMonth, prevYear);
 
     for (let i = firstDay - 1; i >= 0; i--) {
       days.push({
@@ -222,6 +235,10 @@ export function useCommunityCalendar(sharedState = null) {
   }
 
   function openCreateEvent(dateKey) {
+    if (!canManage.value) {
+      console.warn('权限不足：只有管理员可以创建活动');
+      return;
+    }
     editingEvent.value = null;
     showEventEditor.value = true;
     if (dateKey) {
@@ -230,6 +247,10 @@ export function useCommunityCalendar(sharedState = null) {
   }
 
   function openEditEvent(eventId) {
+    if (!canManage.value) {
+      console.warn('权限不足：只有管理员可以编辑活动');
+      return;
+    }
     const event = getEventById(eventId);
     if (event) {
       editingEvent.value = { ...event };
@@ -243,23 +264,21 @@ export function useCommunityCalendar(sharedState = null) {
   }
 
   function handleCreateEvent(eventData) {
-    if (!currentState) return null;
+    if (!currentState || !canManage.value) return null;
     const userId = getCurrentUserId();
-    const event = addEvent(currentState, {
-      ...eventData,
-      createdBy: userId,
-    });
-    return event;
+    return addEvent(currentState, eventData, userId);
   }
 
   function handleUpdateEvent(eventId, updates) {
-    if (!currentState) return null;
-    return updateEvent(currentState, eventId, updates);
+    if (!currentState || !canManage.value) return null;
+    const userId = getCurrentUserId();
+    return updateEvent(currentState, eventId, updates, userId);
   }
 
   function handleDeleteEvent(eventId) {
-    if (!currentState) return false;
-    return deleteEvent(currentState, eventId);
+    if (!currentState || !canManage.value) return false;
+    const userId = getCurrentUserId();
+    return deleteEvent(currentState, eventId, userId);
   }
 
   function handleToggleInterested(eventId) {
@@ -341,6 +360,8 @@ export function useCommunityCalendar(sharedState = null) {
     showEventEditor,
     editingEvent,
     showArchived,
+    canManage,
+    currentUserProfile,
     events,
     activeEvents,
     archivedEvents,
@@ -379,6 +400,7 @@ export function useCommunityCalendar(sharedState = null) {
     PARTICIPATION_STATUS,
     REMINDER_HOUR,
     REMINDER_MINUTE,
+    USER_ROLES,
   };
 }
 

@@ -2,7 +2,11 @@
   <section class="panel calendar-panel">
     <div class="panel-heading">
       <div>
-        <p class="eyebrow">社区日历</p>
+        <p class="eyebrow">
+          社区日历
+          <span v-if="canManage" class="role-badge admin">管理员</span>
+          <span v-else class="role-badge member">成员</span>
+        </p>
         <h2>活动看板</h2>
       </div>
       <div class="header-actions">
@@ -75,7 +79,12 @@
           </div>
           <div class="calendar-actions">
             <button type="button" class="ghost-button" @click="goToToday">今天</button>
-            <button type="button" class="primary-button" @click="openCreateEvent(selectedDate)">
+            <button
+              v-if="canManage"
+              type="button"
+              class="primary-button"
+              @click="openCreateEvent(selectedDate)"
+            >
               + 创建活动
             </button>
           </div>
@@ -117,6 +126,7 @@
               </div>
             </div>
             <button
+              v-if="canManage"
               type="button"
               class="add-event-btn"
               @click.stop="openCreateEvent(day.dateKey)"
@@ -166,7 +176,7 @@
             <p class="empty-icon">📅</p>
             <p>{{ showArchived ? '这一天没有已归档的活动' : '这一天还没有活动安排' }}</p>
             <button
-              v-if="!showArchived"
+              v-if="!showArchived && canManage"
               type="button"
               class="primary-button"
               @click="openCreateEvent(selectedDate)"
@@ -237,6 +247,7 @@
       :participation="getParticipation(selectedEvent)"
       :current-user-id="currentUserId"
       :profiles="profiles"
+      :can-manage="canManage"
       @close="selectedEventId = null"
       @toggle-interested="handleToggleInterested"
       @toggle-registered="handleToggleRegistered"
@@ -266,6 +277,7 @@ const {
   showEventEditor,
   editingEvent,
   showArchived,
+  canManage,
   calendarDays,
   eventsByDate,
   selectedDateEvents,
@@ -396,6 +408,28 @@ function getEventColor(index) {
 <style scoped>
 .calendar-panel {
   overflow: hidden;
+}
+
+.role-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 10px;
+  vertical-align: middle;
+}
+
+.role-badge.admin {
+  background: #e8f4fd;
+  color: #1a5a96;
+  border: 1px solid #4a90d9;
+}
+
+.role-badge.member {
+  background: #f0f7f4;
+  color: #2d6d63;
+  border: 1px solid #7faa9e;
 }
 
 .header-actions {

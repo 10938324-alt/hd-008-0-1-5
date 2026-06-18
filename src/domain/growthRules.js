@@ -1,5 +1,14 @@
 import { achievements, LEVEL_STEP_EXP, MAX_LEVEL } from '../data/catalog';
 
+export const USER_ROLES = {
+  ADMIN: 'admin',
+  MEMBER: 'member',
+};
+
+export function isAdmin(profile) {
+  return profile?.role === USER_ROLES.ADMIN;
+}
+
 export function getLevelFromExp(exp) {
   const safeExp = Math.max(0, Number(exp || 0));
   return Math.min(MAX_LEVEL, Math.floor(safeExp / LEVEL_STEP_EXP) + 1);
@@ -52,6 +61,7 @@ export function normalizeProfile(profile) {
     ...profile,
     exp,
     level,
+    role: Object.values(USER_ROLES).includes(profile?.role) ? profile.role : USER_ROLES.MEMBER,
     achievementIds: getUnlockedAchievements(level).map((achievement) => achievement.id),
   };
 }

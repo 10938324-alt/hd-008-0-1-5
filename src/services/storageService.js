@@ -1,6 +1,6 @@
 import { dailyTasks } from '../data/catalog';
 import { getDateKey, getWeekKey } from '../domain/dateRules';
-import { normalizeProfile } from '../domain/growthRules';
+import { normalizeProfile, USER_ROLES, isAdmin } from '../domain/growthRules';
 import { normalizeEvent, getEventStatus, EVENT_STATUS } from '../domain/eventRules';
 
 const STORAGE_KEY = 'community-growth-system-v1';
@@ -41,6 +41,7 @@ export function createInitialState() {
       createProfile({
         id: 'user-1',
         nickname: '当前用户',
+        role: USER_ROLES.ADMIN,
         exp: 0,
         avatar: '',
         stats: {
@@ -53,6 +54,7 @@ export function createInitialState() {
       createProfile({
         id: 'user-2',
         nickname: '林小满',
+        role: USER_ROLES.MEMBER,
         exp: 740,
         avatar: '',
         weeklyExp: 180,
@@ -67,6 +69,7 @@ export function createInitialState() {
       createProfile({
         id: 'user-3',
         nickname: '社区阿哲',
+        role: USER_ROLES.MEMBER,
         exp: 1380,
         avatar: '',
         weeklyExp: 260,
@@ -81,6 +84,7 @@ export function createInitialState() {
       createProfile({
         id: 'user-4',
         nickname: '晚风记录员',
+        role: USER_ROLES.MEMBER,
         exp: 2320,
         avatar: '',
         weeklyExp: 90,
@@ -100,7 +104,7 @@ export function createInitialState() {
         location: '社区活动室 A',
         startTime: demoEvent1Start.toISOString(),
         endTime: demoEvent1End.toISOString(),
-        createdBy: 'user-3',
+        createdBy: 'user-1',
         interested: ['user-2', 'user-4'],
         registered: ['user-2'],
       }),
@@ -110,7 +114,7 @@ export function createInitialState() {
         location: '西山森林公园',
         startTime: demoEvent2Start.toISOString(),
         endTime: demoEvent2End.toISOString(),
-        createdBy: 'user-4',
+        createdBy: 'user-1',
         interested: ['user-1', 'user-2', 'user-3'],
         registered: ['user-1', 'user-3'],
       }),
@@ -120,7 +124,7 @@ export function createInitialState() {
         location: '线上腾讯会议',
         startTime: demoEvent3Start.toISOString(),
         endTime: demoEvent3End.toISOString(),
-        createdBy: 'user-2',
+        createdBy: 'user-1',
         interested: ['user-1', 'user-3', 'user-4'],
         registered: ['user-1', 'user-3', 'user-4'],
       }),
@@ -156,11 +160,16 @@ export function createDailyTaskState() {
   }));
 }
 
+export function getProfileById(state, userId) {
+  return state.profiles.find((p) => p.id === userId);
+}
+
 export function createProfile(payload = {}) {
   return normalizeProfile({
     id: payload.id || crypto.randomUUID(),
     nickname: payload.nickname || '新成员',
     avatar: payload.avatar || '',
+    role: payload.role || USER_ROLES.MEMBER,
     exp: Number(payload.exp || 0),
     weeklyExp: Number(payload.weeklyExp || 0),
     lastSignInDate: payload.lastSignInDate || '',
@@ -183,13 +192,26 @@ export function createEvent(payload = {}) {
   });
 }
 
-export function addEvent(state, eventData) {
+export function canManageEvents(state, userId) {
+  const profile = getProfileById(state, userId);
+  return isAdmin(profile);
+}
+
+export function addEvent(state, eventData, userId) {
+  if (!canManageEvents(state, userId)) {
+    console.warn('权限不足：只有管理员可以创建活动');
+    return null;
+  }
   const event = createEvent(eventData);
   state.events.unshift(event);
   return event;
 }
 
-export function updateEvent(state, eventId, updates) {
+export function updateEvent(state, eventId, updates, userId) {
+  if (!canManageEvents(state, userId)) {
+    console.warn('权限不足：只有管理员可以编辑活动');
+    return null;
+  }
   const index = state.events.findIndex((e) => e.id === eventId);
   if (index !== -1) {
     state.events[index] = normalizeEvent({
@@ -202,7 +224,11 @@ export function updateEvent(state, eventId, updates) {
   return null;
 }
 
-export function deleteEvent(state, eventId) {
+export function deleteEvent(state, eventId, userId) {
+  if (!canManageEvents(state, userId)) {
+    console.warn('权限不足：只有管理员可以删除活动');
+    return false;
+  }
   const index = state.events.findIndex((e) => e.id === eventId);
   if (index !== -1) {
     state.events.splice(index, 1);

@@ -99,7 +99,7 @@
         </button>
       </div>
 
-      <div v-if="isCreator && !event?.archived" class="admin-actions">
+      <div v-if="canManage && !event?.archived" class="admin-actions">
         <button type="button" class="ghost-button" @click="$emit('edit', event.id)">
           ✎ 编辑活动
         </button>
@@ -120,6 +120,7 @@ const props = defineProps({
   participation: { type: String, default: PARTICIPATION_STATUS.NONE },
   currentUserId: { type: String, default: '' },
   profiles: { type: Array, default: () => [] },
+  canManage: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['close', 'toggle-interested', 'toggle-registered', 'edit', 'delete']);
